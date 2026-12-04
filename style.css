@@ -702,3 +702,12 @@ canvas#sig-pad { width: 100%; height: 220px; background: #fff; border: 2px dashe
 .monthly-feedback-box .feedback-actions button.primary:disabled { opacity: 0.45; }
 .monthly-feedback-overlay { align-items: flex-end; }
 @media (min-width: 700px) { .monthly-feedback-overlay { align-items: center; } }
+
+/* Top-right menu on the route screen (opens "Give feedback") */
+header.app-bar .menu-wrap { position: relative; flex-shrink: 0; }
+header.app-bar button.menu-btn { background: none; border: 1px solid rgba(255, 255, 255, 0.5); color: #fff; font-size: 22px; line-height: 1; font-weight: 700; min-width: 44px; min-height: 44px; border-radius: 8px; cursor: pointer; }
+header.app-bar button.menu-btn:active { background: rgba(255, 255, 255, 0.15); }
+.app-menu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; color: #222; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.3); min-width: 200px; z-index: 300; overflow: hidden; }
+.app-menu.hidden { display: none; }
+.app-menu button { display: block; width: 100%; text-align: left; background: #fff; border: none; padding: 16px 18px; font-size: 18px; color: #222; cursor: pointer; min-height: 56px; }
+.app-menu button:active { background: #e6f2e7; }

@@ -561,7 +561,30 @@ function wireLoginScreen() {
 // confirmed 2026-09-27) — landing here does NOT itself log a route start.
 // ==================================================================
 function wireRouteScreen() {
+  // Top-right menu: "Give feedback" opens the same 3 questions as the monthly popup, any time.
+  const menuBtn = document.getElementById("menu-btn");
+  const menu = document.getElementById("app-menu");
+  function closeMenu_() {
+    menu.classList.add("hidden");
+    menuBtn.setAttribute("aria-expanded", "false");
+  }
+  menuBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const open = menu.classList.toggle("hidden") === false;
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", (ev) => {
+    if (!menu.contains(ev.target)) closeMenu_();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") closeMenu_();
+  });
+  document.getElementById("menu-feedback").addEventListener("click", () => {
+    closeMenu_();
+    if (!document.querySelector(".feedback-overlay")) showMonthlyFeedbackPopup_(true);
+  });
   document.getElementById("logout-btn").addEventListener("click", () => {
+    closeMenu_(); // Log out now lives in the top-right menu
     currentTruck = null;
     selectedTruck = null;
     document.getElementById("truck-select").querySelectorAll("button").forEach((b) => b.classList.remove("selected"));
@@ -3353,7 +3376,7 @@ async function flushFeedbackQueue_() {
       const result = await sendToBackend_(item);
       if (!result) break; // offline or backend not ready — try again on the next flush
       sentIds.push(item._fid);
-      if (item.action === "submit_monthly_feedback") monthlyFbMarkAnswered_();
+      if (item.action === "submit_monthly_feedback" && !item.manual) monthlyFbMarkAnswered_();
     }
     if (sentIds.length > 0) {
       writeFeedbackQueue_(readFeedbackQueue_().filter((it) => sentIds.indexOf(it._fid) === -1));
@@ -3377,7 +3400,7 @@ const FB_SNOOZE_DAYS = 7;        // after "Not now", ask again no sooner than th
 const FB_MAX_DISMISSALS = 2;     // after this many "Not now" taps, stay quiet until the next calendar month
 const FB_DELAY_MS = 7000;        // wait this long after a submit before showing (route list must be calm)
 const FB_TEXT_MAX = 500;         // max characters for notes
-const FB_APP_VERSION = "2026-11-26a"; // sent along so answers can be matched to an app version
+const FB_APP_VERSION = "2026-12-04a"; // sent along so answers can be matched to an app version
 const STORAGE_KEY_MONTHLY_FB = "ct_monthly_feedback_v1"; // {lastAnswered, snoozeUntil, dismissCount, dismissMonth, daysUsed:[]}
 
 const FB_SCALE_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
@@ -3433,7 +3456,8 @@ function noteMonthlyFbUse_(dateStr) {
 }
 
 function monthlyFbPendingInQueue_() {
-  return readFeedbackQueue_().some((it) => it && it.action === "submit_monthly_feedback");
+  // a manual answer (menu > Give feedback) never delays the monthly popup
+  return readFeedbackQueue_().some((it) => it && it.action === "submit_monthly_feedback" && !it.manual);
 }
 
 function monthlyFbDue_() {
@@ -3484,8 +3508,10 @@ function monthlyFbMarkAnswered_() {
   writeMonthlyFbState_(s);
 }
 
-function showMonthlyFeedbackPopup_() {
-  monthlyFbShownThisSession_ = true;
+// manual = true when the driver opened it from the top-right menu: it does not count as the
+// monthly popup (no session flag, no snooze/dismissal count, does not start the 30-day pause).
+function showMonthlyFeedbackPopup_(manual) {
+  if (!manual) monthlyFbShownThisSession_ = true;
   const previousFocus = document.activeElement;
   const answers = { q1: null, q2: null, q1note: "", q2note: "", q3: "" };
   let step = 0; // 0 = Q1, 1 = Q2, 2 = Q3
@@ -3514,7 +3540,7 @@ function showMonthlyFeedbackPopup_() {
 
   function dismiss_() {
     if (step === 2) { send_(); return; } // already answered Q1/Q2: closing just skips the text
-    monthlyFbMarkDismissed_();
+    if (!manual) monthlyFbMarkDismissed_();
     close_();
   }
 
@@ -3524,7 +3550,8 @@ function showMonthlyFeedbackPopup_() {
     queueFeedback_({
       action: "submit_monthly_feedback",
       app: "CT Delivery App",
-      version: FB_APP_VERSION,
+      version: manual ? FB_APP_VERSION + " manual" : FB_APP_VERSION,
+      manual: !!manual,
       language: "en",
       round: fbMonthKey_(new Date()),
       q1_id: FB_QUESTIONS[0].id, q1_score: answers.q1, q1_note: answers.q1note.trim(),

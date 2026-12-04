@@ -30,7 +30,7 @@
      several minutes (or a hard reload) to actually show up otherwise. Bump
      this string any time app.js or style.css changes so the new file is
      guaranteed to load right away instead of a stale cached copy. -->
-<link rel="stylesheet" href="style.css?v=2026-11-26a">
+<link rel="stylesheet" href="style.css?v=2026-12-04a">
 </head>
 <body>
 
@@ -71,7 +71,13 @@
       <h1 id="route-truck-title">Truck</h1>
       <div class="sub" id="route-date-sub"></div>
     </div>
-    <button class="logout-btn" id="logout-btn">Log out</button>
+    <div class="menu-wrap">
+      <button class="menu-btn" id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu">&#8942;</button>
+      <div class="app-menu hidden" id="app-menu" role="menu">
+        <button type="button" role="menuitem" id="menu-feedback">Give feedback</button>
+        <button type="button" role="menuitem" id="logout-btn">Log out</button>
+      </div>
+    </div>
   </header>
   <main>
     <div class="route-status-box" id="route-status-box">
@@ -309,8 +315,8 @@
      inert "web" platform on its own, and the Preferences plugin quietly
      falls back to a plain (differently-prefixed) localStorage key that
      nothing here ever reads back on that build. Must load before app.js. -->
-<script src="capacitor.js?v=2026-11-26a"></script>
-<script src="capacitor-preferences-plugin.js?v=2026-11-26a"></script>
-<script src="app.js?v=2026-11-26a"></script>
+<script src="capacitor.js?v=2026-12-04a"></script>
+<script src="capacitor-preferences-plugin.js?v=2026-12-04a"></script>
+<script src="app.js?v=2026-12-04a"></script>
 </body>
 </html>
