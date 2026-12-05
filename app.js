@@ -547,8 +547,31 @@ function wireLoginScreen() {
     // "Start Driving" again). A genuinely new truck/day starts fresh. See
     // restoreRouteTimingStateLocal_.
     restoreRouteTimingStateLocal_();
+    logLogin_();
     openRouteScreen_();
   });
+}
+
+// Logs each successful login (truck + PIN) so the office can see whether drivers log in first thing in the
+// morning, before leaving Cascade. Info only: saved on the device first and sent quietly in the background
+// (same quiet queue as the feedback answers), never shown to the driver, never blocks the login.
+// Sent: date, truck, driver name, planned leave time, the iPad's time, test mode, app version. No location.
+function logLogin_() {
+  try {
+    queueFeedback_({
+      action: "log_login",
+      date: manifest && manifest.dispatch_date,
+      truck: currentTruck,
+      driver_name: truckDriverNames_[currentTruck] || currentTruck,
+      planned_leave_time: (truckStartTimes_[currentTruck] && plannedLeaveTimeStr_(truckStartTimes_[currentTruck])) || truckStartTimes_[currentTruck] || "",
+      login_at_iso: new Date().toISOString(),
+      test_mode: isTestMode_(currentTruck),
+      version: FB_APP_VERSION,
+    });
+    flushFeedbackQueue_();
+  } catch (e) {
+    // logging must never get in the way of a login
+  }
 }
 
 // ==================================================================
@@ -3400,7 +3423,7 @@ const FB_SNOOZE_DAYS = 7;        // after "Not now", ask again no sooner than th
 const FB_MAX_DISMISSALS = 2;     // after this many "Not now" taps, stay quiet until the next calendar month
 const FB_DELAY_MS = 7000;        // wait this long after a submit before showing (route list must be calm)
 const FB_TEXT_MAX = 500;         // max characters for notes
-const FB_APP_VERSION = "2026-12-04a"; // sent along so answers can be matched to an app version
+const FB_APP_VERSION = "2026-12-05b"; // sent along so answers can be matched to an app version
 const STORAGE_KEY_MONTHLY_FB = "ct_monthly_feedback_v1"; // {lastAnswered, snoozeUntil, dismissCount, dismissMonth, daysUsed:[]}
 
 const FB_SCALE_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];

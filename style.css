@@ -711,3 +711,8 @@ header.app-bar button.menu-btn:active { background: rgba(255, 255, 255, 0.15); }
 .app-menu.hidden { display: none; }
 .app-menu button { display: block; width: 100%; text-align: left; background: #fff; border: none; padding: 16px 18px; font-size: 18px; color: #222; cursor: pointer; min-height: 56px; }
 .app-menu button:active { background: #e6f2e7; }
+
+/* Weekly Vehicle Checklist link, shown as a big button above Start Driving */
+.route-status-box a.checklist-btn { display: block; box-sizing: border-box; width: 100%; margin-top: 18px; padding: 16px; text-align: center; font-size: 18px; font-weight: 600; text-decoration: none; color: #2f5233; background: #fff; border: 2px solid #2f5233; border-radius: 10px; min-height: 56px; line-height: 24px; }
+.route-status-box a.checklist-btn:active { background: #e6f2e7; }
+.route-status-box a.checklist-btn + button.primary { margin-top: 12px; }

@@ -30,7 +30,7 @@
      several minutes (or a hard reload) to actually show up otherwise. Bump
      this string any time app.js or style.css changes so the new file is
      guaranteed to load right away instead of a stale cached copy. -->
-<link rel="stylesheet" href="style.css?v=2026-12-04a">
+<link rel="stylesheet" href="style.css?v=2026-12-05b">
 </head>
 <body>
 
@@ -92,6 +92,8 @@
            (updateRouteStatusBox_): "Start Driving" -> logs start_route and
            flips to "End Route" -> logs end_route and flips to a disabled
            "Route Ended" label. See startRoute_/endRoute_. -->
+      <!-- Weekly Vehicle Checklist: Google Form, opens in a new tab (same form for every truck) -->
+      <a class="checklist-btn" id="vehicle-checklist-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSf57kRvAQC5mZD04Lcae2nRBBpmL5irAwLQobFXbC7LflmCMQ/viewform?usp=header" target="_blank" rel="noopener">Weekly Vehicle Checklist</a>
       <button class="primary" id="start-driving-btn">Start Driving</button>
     </div>
     <div id="route-list"></div>
@@ -315,8 +317,8 @@
      inert "web" platform on its own, and the Preferences plugin quietly
      falls back to a plain (differently-prefixed) localStorage key that
      nothing here ever reads back on that build. Must load before app.js. -->
-<script src="capacitor.js?v=2026-12-04a"></script>
-<script src="capacitor-preferences-plugin.js?v=2026-12-04a"></script>
-<script src="app.js?v=2026-12-04a"></script>
+<script src="capacitor.js?v=2026-12-05b"></script>
+<script src="capacitor-preferences-plugin.js?v=2026-12-05b"></script>
+<script src="app.js?v=2026-12-05b"></script>
 </body>
 </html>
