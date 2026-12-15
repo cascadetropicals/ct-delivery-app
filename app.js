@@ -3432,7 +3432,7 @@ const FB_SNOOZE_DAYS = 7;        // after "Not now", ask again no sooner than th
 const FB_MAX_DISMISSALS = 2;     // after this many "Not now" taps, stay quiet until the next calendar month
 const FB_DELAY_MS = 7000;        // wait this long after a submit before showing (route list must be calm)
 const FB_TEXT_MAX = 500;         // max characters for notes
-const FB_APP_VERSION = "2026-12-15a"; // sent along so answers can be matched to an app version
+const FB_APP_VERSION = "2026-12-15c"; // sent along so answers can be matched to an app version
 const STORAGE_KEY_MONTHLY_FB = "ct_monthly_feedback_v1"; // {lastAnswered, snoozeUntil, dismissCount, dismissMonth, daysUsed:[]}
 
 const FB_SCALE_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
@@ -3584,7 +3584,7 @@ function showMonthlyFeedbackPopup_(manual) {
       app: "CT Delivery App",
       version: manual ? FB_APP_VERSION + " manual" : FB_APP_VERSION,
       manual: !!manual,
-      language: "en",
+      language: appLang_,
       round: fbMonthKey_(new Date()),
       q1_id: FB_QUESTIONS[0].id, q1_score: answers.q1, q1_note: answers.q1note.trim(),
       q2_id: FB_QUESTIONS[1].id, q2_score: answers.q2, q2_note: answers.q2note.trim(),
@@ -4509,3 +4509,336 @@ function formatDispatchDate_(dateStr) {
   const dt = new Date(y, m - 1, d);
   return dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
+
+// =====================================================================
+// LANGUAGE (English / Spanish) — added 2026-12-15 (web v64) per a driver's request:
+// "Is it possible to have the app in Spanish? Can there be a button at the top to
+// change it between Spanish and English?" — G: put the EN | ES switch in the top-right menu.
+//
+// How it works: the app's own code still writes English everywhere. This block
+// translates what is SHOWN: it walks the page, and watches for new or changed text,
+// and swaps any text it knows (exact sentences in ES_EXACT, or patterns with numbers
+// and names in ES_RULES) for Spanish. The English original is remembered on the
+// node, so switching back restores it exactly. Nothing that is SENT or SAVED changes
+// (reasons, values, order numbers, the delivery PDF and customer email stay English).
+// Saved per iPad in localStorage ct_lang_v1; default English.
+// To translate a new sentence: add it to ES_EXACT (or a rule to ES_RULES) below.
+// =====================================================================
+const LANG_KEY = "ct_lang_v1";
+let appLang_ = "en";
+try { if (localStorage.getItem(LANG_KEY) === "es") appLang_ = "es"; } catch (e) {}
+
+const ES_EXACT = {
+  // ---- login ----
+  "Cascade Tropicals — Delivery": "Cascade Tropicals — Entregas",
+  "Driver Login": "Inicio de sesión del conductor",
+  "Start Route": "Iniciar ruta",
+  "Loading route details…": "Cargando detalles de la ruta…",
+  "Drivers: if you do real driving with the app, turn OFF the Test mode switch above your truck.": "Conductores: si vas a manejar de verdad con la app, APAGA el interruptor de Modo de prueba que está arriba de tu camión.",
+  "Test mode": "Modo de prueba",
+  "Truck": "Camión",
+  "PIN": "PIN",
+  "No route plan for today": "No hay plan de ruta para hoy",
+  "No route plan for today has been published yet.": "Todavía no se ha publicado el plan de ruta de hoy.",
+  "No route plan published yet.": "Todavía no se ha publicado el plan de ruta.",
+  "Could not load today's trucks. Check your connection and reload.": "No se pudieron cargar los camiones de hoy. Revisa tu conexión y vuelve a cargar.",
+  "Route data hasn't loaded — check that today's Route Plan has been published, then reload this page.": "Los datos de la ruta no se cargaron — revisa que el plan de ruta de hoy esté publicado y vuelve a cargar esta página.",
+  "Could not load today's route details. Check your connection and try again.": "No se pudieron cargar los detalles de la ruta de hoy. Revisa tu conexión e intenta de nuevo.",
+  "No trucks have stops in today’s route plan.": "Ningún camión tiene paradas en el plan de ruta de hoy.",
+  // ---- route screen ----
+  "Menu": "Menú",
+  "Give feedback": "Dar opinión",
+  "Log out": "Cerrar sesión",
+  "Language": "Idioma",
+  "Weekly Vehicle Checklist": "Lista semanal del vehículo",
+  "Start Driving": "Empezar a manejar",
+  "End Route": "Terminar ruta",
+  "Back at Cascade": "De vuelta en Cascade",
+  "Route Ended": "Ruta terminada",
+  "No time set": "Sin hora",
+  "Delivered": "Entregada",
+  "Pending": "Pendiente",
+  "PAID - do not collect": "PAGADO - no cobrar",
+  "PARTLY PAID": "PAGO PARCIAL",
+  "Pick why this item was rejected before continuing.": "Elige por qué se rechazó este artículo antes de continuar.",
+  // ---- stop screen ----
+  "← Stops": "← Paradas",
+  "Customer": "Cliente",
+  "Racks": "Racks",
+  "Expected:": "Esperados:",
+  "unloaded": "descargados",
+  "Count Items": "Contar artículos",
+  "Done Counting": "Terminar de contar",
+  "+ Add Item": "+ Agregar artículo",
+  "Added Items": "Artículos agregados",
+  "Everything Else": "Todo lo demás",
+  "Tap a line that was rejected, short, or damaged. Everything else is assumed delivered as invoiced.": "Toca la línea que fue rechazada, faltante o dañada. Todo lo demás se considera entregado según la factura.",
+  "Next: Signature": "Siguiente: Firma",
+  "Tap to flag": "Toca para marcar",
+  "Remove Flag": "Quitar marca",
+  "Remove": "Quitar",
+  "Notes (optional)": "Notas (opcional)",
+  "Decrease quantity": "Disminuir cantidad",
+  "Increase quantity": "Aumentar cantidad",
+  "Search items…": "Buscar artículos…",
+  "Search the item catalog…": "Buscar en el catálogo de artículos…",
+  "Clear search": "Borrar búsqueda",
+  "Loading item catalog…": "Cargando el catálogo de artículos…",
+  "Type to search the item catalog.": "Escribe para buscar en el catálogo de artículos.",
+  "No items match your search.": "Ningún artículo coincide con tu búsqueda.",
+  "No items match your search/filter.": "Ningún artículo coincide con tu búsqueda o filtro.",
+  "Item catalog isn’t available right now — check your connection and reopen this panel.": "El catálogo de artículos no está disponible ahora — revisa tu conexión y vuelve a abrir este panel.",
+  "Couldn't load the item catalog — check your connection and try again.": "No se pudo cargar el catálogo de artículos — revisa tu conexión e intenta de nuevo.",
+  "Item": "Artículo",
+  "Added item": "Artículo agregado",
+  "Added": "Agregado",
+  "Rejected": "Rechazado",
+  "Missing": "Faltante",
+  "Shipping Damage": "Daño en el envío",
+  "Damaged leafs": "Hojas dañadas",
+  "Pests": "Plagas",
+  "Too small": "Muy chico",
+  "Some items have no price on file — not included in these dollar figures.": "Algunos artículos no tienen precio registrado — no están incluidos en estas cifras en dólares.",
+  "No line items on file for this stop — the office's route-plan build didn't find a matching order in today's PDF. Check with the office, or use \"+ Add Item\" below to enter what's actually being delivered.": "No hay artículos registrados para esta parada — el plan de ruta de la oficina no encontró un pedido que coincida en el PDF de hoy. Consulta con la oficina, o usa \"+ Agregar artículo\" abajo para anotar lo que realmente se entrega.",
+  // ---- signature screen ----
+  "← Back": "← Atrás",
+  "Signature": "Firma",
+  "Delivery Recap": "Resumen de la entrega",
+  "Changes:": "Cambios:",
+  "Print Invoice": "Imprimir factura",
+  "Generating…": "Generando…",
+  "Invoice & Payment": "Factura y pago",
+  "PAID at the greenhouse — do not collect payment.": "PAGADO en el invernadero — no cobrar.",
+  "Paper invoice — this customer should get a paper invoice": "Factura en papel — este cliente debe recibir una factura en papel",
+  "Customer pays on delivery with:": "El cliente paga en la entrega con:",
+  "Nothing (on terms or already paid online)": "Nada (a crédito o ya pagado en línea)",
+  "Check": "Cheque",
+  "Cash": "Efectivo",
+  "Check number (required)": "Número de cheque (obligatorio)",
+  "Photo of Delivered Rack (optional)": "Foto del rack entregado (opcional)",
+  "Snap a photo of each rack that was delivered": "Toma una foto de cada rack entregado",
+  "Take Photo": "Tomar foto",
+  "Retake Photo": "Tomar otra foto",
+  "Have the customer sign below": "Pide al cliente que firme abajo",
+  "Clear": "Borrar",
+  "If submitting without a signature, pick why:": "Si envías sin firma, elige el motivo:",
+  "Select a reason…": "Elige un motivo…",
+  "Customer not available": "Cliente no disponible",
+  "Customer declined to sign": "El cliente no quiso firmar",
+  "Other": "Otro",
+  "Email the invoice to someone else too? (optional)": "¿Enviar la factura por correo a alguien más? (opcional)",
+  "Submit Delivery": "Enviar entrega",
+  "Submit Without Signature": "Enviar sin firma",
+  "Could not read that photo — try again.": "No se pudo leer esa foto — intenta de nuevo.",
+  "Pick a reason for the missing signature before submitting.": "Elige el motivo de la firma faltante antes de enviar.",
+  "That extra invoice email doesn't look valid — fix it or clear the field before submitting.": "Ese correo adicional para la factura no parece válido — corrígelo o borra el campo antes de enviar.",
+  "Enter the check number before submitting.": "Escribe el número de cheque antes de enviar.",
+  "Delivery sent, but this iPad is out of storage and may forget it after a reload. Tell the office.": "Entrega enviada, pero este iPad no tiene espacio y podría olvidarla al recargar. Avisa a la oficina.",
+  "This iPad is out of storage. Keep the app open until the delivery is sent.": "Este iPad no tiene espacio. Deja la app abierta hasta que se envíe la entrega.",
+  "Couldn't reach the server to open the saved invoice — check your connection and try again.": "No se pudo conectar con el servidor para abrir la factura guardada — revisa tu conexión e intenta de nuevo.",
+  "Couldn't open the saved invoice.": "No se pudo abrir la factura guardada.",
+  "Couldn't reach the server to generate the invoice — check your connection and try again. (A not-yet-submitted stop's invoice preview needs a connection to generate; an already-submitted stop's saved invoice doesn't.)": "No se pudo conectar con el servidor para generar la factura — revisa tu conexión e intenta de nuevo. (La vista previa de una parada aún no enviada necesita conexión; la factura guardada de una parada ya enviada no.)",
+  "Couldn't generate the invoice.": "No se pudo generar la factura.",
+  "The app isn't configured with a backend URL yet.": "La app todavía no está configurada con la dirección del servidor.",
+  "The server couldn't generate the invoice.": "El servidor no pudo generar la factura.",
+  // ---- feedback popups ----
+  "How do you like the app?": "¿Qué te parece la app?",
+  "Thumbs up": "Me gusta",
+  "Thumbs down": "No me gusta",
+  "Anything we should fix or improve? (optional)": "¿Algo que debamos arreglar o mejorar? (opcional)",
+  "Skip": "Omitir",
+  "Send": "Enviar",
+  "Thanks for the feedback!": "¡Gracias por tu opinión!",
+  "Strongly disagree": "Muy en desacuerdo",
+  "Disagree": "En desacuerdo",
+  "Neutral": "Neutral",
+  "Agree": "De acuerdo",
+  "Strongly agree": "Muy de acuerdo",
+  "The app is easy to use.": "La app es fácil de usar.",
+  "The app helps me do my work.": "La app me ayuda a hacer mi trabajo.",
+  "Is there anything that annoys you, or any suggestion to improve the app? (optional)": "¿Hay algo que te moleste, o alguna sugerencia para mejorar la app? (opcional)",
+  "Thank you. This helps us improve the app.": "Gracias. Esto nos ayuda a mejorar la app.",
+  "Close": "Cerrar",
+  "Quick question. About 15 seconds.": "Una pregunta rápida. Unos 15 segundos.",
+  "Add a note": "Agregar una nota",
+  "Not now": "Ahora no",
+  "Next": "Siguiente"
+};
+
+const ES_DAYS = { Sunday: "domingo", Monday: "lunes", Tuesday: "martes", Wednesday: "miércoles", Thursday: "jueves", Friday: "viernes", Saturday: "sábado" };
+const ES_MONTHS = { January: "enero", February: "febrero", March: "marzo", April: "abril", May: "mayo", June: "junio", July: "julio", August: "agosto", September: "septiembre", October: "octubre", November: "noviembre", December: "diciembre" };
+
+function esExactText_(s) {
+  return Object.prototype.hasOwnProperty.call(ES_EXACT, s) ? ES_EXACT[s] : null;
+}
+function esTruck_(s) { return String(s).replace(/^Truck (\S+)/, "Camión $1"); }
+function esPlural_(n, one, many) { return n + " " + (Number(n) === 1 ? one : many); }
+
+// Patterns for sentences that carry numbers, names, times or dates. Each is [regex, function(match) -> Spanish].
+const ES_RULES = [
+  [/^Good (morning|afternoon|evening)(.*)$/, (m) => (/!$/.test(m[2]) ? "¡" : "") + ({ morning: "Buenos días", afternoon: "Buenas tardes", evening: "Buenas noches" })[m[1]] + m[2]],
+  [/^You have (\d+) stops? today\.$/, (m) => "Tienes " + esPlural_(m[1], "parada", "paradas") + " hoy."],
+  [/^The plan is to leave at (.+)\.$/, (m) => "El plan es salir a las " + m[1] + "."],
+  [/^No planned leave time set for (.+) today\.$/, (m) => "No hay hora de salida planeada para " + esTruck_(m[1]) + " hoy."],
+  [/^Route started at (.+?) · ended at (.+)\.$/, (m) => "Ruta iniciada a las " + m[1] + " · terminada a las " + m[2] + "."],
+  [/^Route started at (.+)\.$/, (m) => "Ruta iniciada a las " + m[1] + "."],
+  [/^Wrong PIN for (.+)\. Try again\.$/, (m) => "PIN incorrecto para " + esTruck_(m[1]) + ". Intenta de nuevo."],
+  [/^(.+) doesn't have a PIN set up yet — add one to pins\.json\.$/, (m) => esTruck_(m[1]) + " todavía no tiene PIN configurado — pide a la oficina que agregue uno."],
+  [/^Offline — showing the last truck list loaded \((.+)\)\. Trucks running today may have changed\.$/, (m) => "Sin conexión — se muestra la última lista de camiones cargada (" + m[1] + "). Los camiones de hoy pueden haber cambiado."],
+  [/^No newer route plan published yet — showing the last truck list loaded \((.+)\)\.$/, (m) => "Todavía no hay un plan de ruta más nuevo — se muestra la última lista de camiones cargada (" + m[1] + ")."],
+  [/^No stops found for (.+) today\.$/, (m) => "No se encontraron paradas para " + esTruck_(m[1]) + " hoy."],
+  [/^Truck (\S+)$/, (m) => "Camión " + m[1]],
+  [/^Open (.+)'s address in Maps$/, (m) => "Abrir la dirección de " + m[1] + " en Mapas"],
+  [/^· (Orders?) (.*)$/, (m) => "· " + (m[1] === "Orders" ? "Pedidos" : "Pedido") + " " + m[2].replace(/ · Sales: /, " · Ventas: ")],
+  [/^PARTLY PAID\. Already paid: (.*)\. Still to collect: (.*)\.$/, (m) => "PAGO PARCIAL. Ya pagado: " + m[1] + ". Falta cobrar: " + m[2] + "."],
+  [/^Phone: (.+)$/, (m) => "Teléfono: " + m[1]],
+  [/^Order note: (.+)$/, (m) => "Nota del pedido: " + m[1]],
+  [/^Delivery instructions: (.+)$/, (m) => "Instrucciones de entrega: " + m[1]],
+  [/^Rejected - (.+)$/, (m) => "Rechazado - " + (esExactText_(m[1]) || m[1])],
+  [/^Double check — you're unloading more racks \((\d+)\) than expected \((\d+)\)\. Make sure you're not unloading too many\.$/, (m) => "Revisa otra vez — estás descargando más racks (" + m[1] + ") de los esperados (" + m[2] + "). Asegúrate de no descargar de más."],
+  [/^(.*) added\.$/, (m) => m[1] + " agregado."],
+  [/^Qty (\d+)(.*)$/, (m) => "Cant. " + m[1] + m[2]],
+  [/^Qty affected \(of (\d+) ordered\)$/, (m) => "Cantidad afectada (de " + m[1] + " pedidos)"],
+  [/^Only (\d+) of this item were ordered — capped at (\d+)\.$/, (m) => "Solo se pidieron " + m[1] + " de este artículo — limitado a " + m[2] + "."],
+  [/^(\d+) units? · \$([\d,.]+) being dropped off today — delivered exactly as ordered\.(.*)$/, (m) => esPlural_(m[1], "unidad", "unidades") + " · $" + m[2] + " se entregan hoy — entregado exactamente como se pidió." + m[3]],
+  [/^Before: (\d+) units? · \$([\d,.]+)$/, (m) => "Antes: " + esPlural_(m[1], "unidad", "unidades") + " · $" + m[2]],
+  [/^Now: (\d+) units? · \$([\d,.]+) being dropped off today$/, (m) => "Ahora: " + esPlural_(m[1], "unidad", "unidades") + " · $" + m[2] + " se entregan hoy"],
+  [/^Total change: (.+)$/, (m) => "Cambio total: " + m[1]],
+  [/^Delivery Total: (.+)$/, (m) => "Total de entrega: " + m[1]],
+  [/^([+-]\d+ .+?) — (Rejected(?: - .+?)?|Missing|Shipping Damage|Added)( \(.*\))?$/, (m) => {
+    let reason = m[2];
+    const rr = /^Rejected - (.+)$/.exec(reason);
+    reason = rr ? "Rechazado - " + (esExactText_(rr[1]) || rr[1]) : (esExactText_(reason) || reason);
+    return m[1] + " — " + reason + (m[3] || "");
+  }],
+  [/^Saved — sending (.+)'s delivery in the background\.$/, (m) => "Guardado — enviando la entrega de " + m[1] + " en segundo plano."],
+  [/^(\d+) deliver(?:y|ies) waiting to sync — will send automatically when back online\.$/, (m) => esPlural_(m[1], "entrega esperando", "entregas esperando") + " sincronizarse — se enviará automáticamente cuando haya conexión."],
+  [/^The server returned an error \(HTTP (\d+)\) generating the invoice\.$/, (m) => "El servidor devolvió un error (HTTP " + m[1] + ") al generar la factura."],
+  [/^(\d+) queued item\(s\) synced( while the app was closed)?\.$/, (m) => m[1] + " pendiente(s) sincronizado(s)" + (m[2] ? " mientras la app estaba cerrada" : "") + "."],
+  [/^Question (\d+) of (\d+)$/, (m) => "Pregunta " + m[1] + " de " + m[2]],
+  [/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), (January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}), (\d{4})$/, (m) => ES_DAYS[m[1]] + ", " + m[3] + " de " + ES_MONTHS[m[2]] + " de " + m[4]]
+];
+
+// Dates can also sit inside a longer sentence (for example inside a toast).
+const ES_DATE_IN_TEXT = /(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), (January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}), (\d{4})/g;
+
+function toSpanish_(raw) {
+  const lead = (/^\s*/.exec(raw) || [""])[0];
+  const trail = (/\s*$/.exec(raw) || [""])[0];
+  const core = raw.trim().replace(/\s+/g, " ");
+  if (!core || !/[A-Za-z]/.test(core)) return raw;
+  let out = esExactText_(core);
+  if (out === null) {
+    for (let i = 0; i < ES_RULES.length; i++) {
+      const m = ES_RULES[i][0].exec(core);
+      if (m) { out = ES_RULES[i][1](m); break; }
+    }
+  }
+  const base = out === null ? core : out;
+  ES_DATE_IN_TEXT.lastIndex = 0;
+  const dated = base.replace(ES_DATE_IN_TEXT, (a, d, mo, day, y) => ES_DAYS[d] + ", " + day + " de " + ES_MONTHS[mo] + " de " + y);
+  ES_DATE_IN_TEXT.lastIndex = 0;
+  if (out === null && dated === core) return raw;
+  out = dated;
+  return lead + out + trail;
+}
+
+const I18N_ATTRS = ["placeholder", "aria-label", "title"];
+let i18nBusy_ = false;
+let i18nObserver_ = null;
+
+function i18nTextNode_(node) {
+  const cur = node.nodeValue;
+  if (appLang_ === "es") {
+    // If the node still holds our own Spanish output, the English original is remembered; otherwise the page wrote new English.
+    const en = (node.__i18nEn !== undefined && cur === node.__i18nEs) ? node.__i18nEn : cur;
+    const es = toSpanish_(en);
+    if (es !== en) {
+      node.__i18nEn = en; node.__i18nEs = es;
+      if (node.nodeValue !== es) node.nodeValue = es;
+    } else if (node.__i18nEn !== undefined && cur === node.__i18nEs) {
+      node.nodeValue = en; delete node.__i18nEn; delete node.__i18nEs;
+    }
+  } else if (node.__i18nEn !== undefined) {
+    if (cur === node.__i18nEs) node.nodeValue = node.__i18nEn;
+    delete node.__i18nEn; delete node.__i18nEs;
+  }
+}
+
+function i18nAttrs_(el) {
+  if (!el || el.nodeType !== 1) return;
+  const store = el.__i18nAttr || (el.__i18nAttr = {});
+  I18N_ATTRS.forEach((a) => {
+    if (!el.hasAttribute(a)) return;
+    const cur = el.getAttribute(a);
+    const rec = store[a];
+    if (appLang_ === "es") {
+      const en = rec && cur === rec.es ? rec.en : cur;
+      const es = toSpanish_(en);
+      if (es !== en) { store[a] = { en: en, es: es }; if (cur !== es) el.setAttribute(a, es); }
+      else if (rec && cur === rec.es) { el.setAttribute(a, en); delete store[a]; }
+    } else if (rec) {
+      if (cur === rec.es) el.setAttribute(a, rec.en);
+      delete store[a];
+    }
+  });
+}
+
+function i18nWalk_(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { if (root.parentNode && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.parentNode.nodeName)) i18nTextNode_(root); return; }
+  if (root.nodeType !== 1) return;
+  if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.nodeName)) return;
+  i18nAttrs_(root);
+  for (let n = root.firstChild; n; n = n.nextSibling) i18nWalk_(n);
+}
+
+function i18nApplyAll_() {
+  i18nBusy_ = true;
+  try { i18nWalk_(document.body); } finally {
+    if (i18nObserver_) i18nObserver_.takeRecords();
+    i18nBusy_ = false;
+  }
+}
+
+function i18nStart_() {
+  i18nObserver_ = new MutationObserver((records) => {
+    if (i18nBusy_) return;
+    i18nBusy_ = true;
+    try {
+      records.forEach((r) => {
+        if (r.type === "characterData") i18nWalk_(r.target);
+        else if (r.type === "attributes") i18nAttrs_(r.target);
+        else r.addedNodes.forEach((n) => i18nWalk_(n));
+      });
+    } finally {
+      i18nObserver_.takeRecords();
+      i18nBusy_ = false;
+    }
+  });
+  i18nObserver_.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
+}
+
+function updateLangButtons_() {
+  document.querySelectorAll("[data-lang]").forEach((b) => {
+    b.setAttribute("aria-pressed", b.getAttribute("data-lang") === appLang_ ? "true" : "false");
+  });
+  document.documentElement.setAttribute("lang", appLang_);
+}
+
+function setLang_(lang) {
+  appLang_ = lang === "es" ? "es" : "en";
+  try { localStorage.setItem(LANG_KEY, appLang_); } catch (e) {}
+  updateLangButtons_();
+  i18nApplyAll_();
+}
+
+function initLang_() {
+  document.querySelectorAll("[data-lang]").forEach((b) => {
+    b.addEventListener("click", () => setLang_(b.getAttribute("data-lang")));
+  });
+  updateLangButtons_();
+  i18nStart_();
+  if (appLang_ === "es") i18nApplyAll_();
+}
+initLang_();
