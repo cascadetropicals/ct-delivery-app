@@ -2824,6 +2824,15 @@ function renderDeliveryRecap_(stop) {
     totalsEl.appendChild(changeRow);
   }
 
+  // Delivery Total (the delivery fee from the GrowFlo pack), shown as its own
+  // row under the item figures; Before / Now / Total change stay item-only.
+  // No fee on file shows $0.00.
+  const recapFee = Number(getStopDeliveryFee_(stop)) || 0;
+  const deliveryRow = document.createElement("div");
+  deliveryRow.className = "recap-delivery-row";
+  deliveryRow.textContent = "Delivery Total: $" + recapFee.toFixed(2);
+  totalsEl.appendChild(deliveryRow);
+
   if (unpricedNote) {
     const note = document.createElement("div");
     note.className = "recap-unpriced-note";
@@ -3423,7 +3432,7 @@ const FB_SNOOZE_DAYS = 7;        // after "Not now", ask again no sooner than th
 const FB_MAX_DISMISSALS = 2;     // after this many "Not now" taps, stay quiet until the next calendar month
 const FB_DELAY_MS = 7000;        // wait this long after a submit before showing (route list must be calm)
 const FB_TEXT_MAX = 500;         // max characters for notes
-const FB_APP_VERSION = "2026-12-05b"; // sent along so answers can be matched to an app version
+const FB_APP_VERSION = "2026-12-15a"; // sent along so answers can be matched to an app version
 const STORAGE_KEY_MONTHLY_FB = "ct_monthly_feedback_v1"; // {lastAnswered, snoozeUntil, dismissCount, dismissMonth, daysUsed:[]}
 
 const FB_SCALE_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];

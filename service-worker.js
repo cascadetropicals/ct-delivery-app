@@ -14,14 +14,14 @@
  * cached shell forever. Same "bump the version string" rule as
  * index.html's ?v=, see the comment there and in PROJECT-NOTES.md.
  */
-const CACHE_NAME = "ct-delivery-shell-v2026-12-05b";
+const CACHE_NAME = "ct-delivery-shell-v2026-12-15a";
 const SHELL_FILES = [
   "./",
   "./index.html",
-  "./style.css?v=2026-12-05b",
-  "./capacitor.js?v=2026-12-05b",
-  "./capacitor-preferences-plugin.js?v=2026-12-05b",
-  "./app.js?v=2026-12-05b",
+  "./style.css?v=2026-12-15a",
+  "./capacitor.js?v=2026-12-15a",
+  "./capacitor-preferences-plugin.js?v=2026-12-15a",
+  "./app.js?v=2026-12-15a",
   "./pins.json",
   // Android home-screen manifest + icons (2026-09-29) — no ?v= cache-buster
   // on these since they're new files, not edits to an existing cached one;

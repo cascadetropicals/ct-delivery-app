@@ -588,6 +588,7 @@ button.secondary {
 .recap-change-row { font-size: 15px; font-weight: 700; margin-top: 4px; }
 .recap-change-down { color: #b3261e; }
 .recap-change-up { color: #1155cc; }
+.recap-delivery-row { font-size: 15px; font-weight: 700; margin-top: 4px; }
 .recap-unpriced-note { font-size: 12px; color: #888; margin-top: 6px; }
 .recap-changes-title { font-size: 13px; text-transform: uppercase; color: #666; font-weight: 700; margin: 10px 0 2px; }
 .recap-disc-row { padding: 6px 0; border-top: 1px solid #eee; color: #b3261e; font-size: 14px; }
