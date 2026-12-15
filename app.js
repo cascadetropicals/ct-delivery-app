@@ -1568,6 +1568,7 @@ function openStopScreen_(stop) {
     clearSkipReason_();
     clearExtraInvoiceEmail_();
     clearPaymentFields_();
+    prefillPaperInvoice_(stop);
 
     // A stop that was already submitted: put its removed/rejected/missing
     // items and added items back exactly as they were submitted, so the
@@ -3009,7 +3010,45 @@ function setPaymentFields_(f) {
     check.classList.toggle("hidden", !(method && method.value === "check"));
   }
 }
-function clearPaymentFields_() { setPaymentFields_({}); }
+function clearPaymentFields_() { setPaymentFields_({}); paperState_ = { key: "", prefilled: false, touched: false }; }
+
+// Paper invoice flag, shared with the CRM (2026-12-15). The box is pre-ticked from
+// the customer's YES/NO on the CRM sheet ("Paper Invoice" tab) and whatever the
+// driver leaves it at is saved back there when the delivery is submitted (last
+// click wins). paper_invoice_set tells the backend the box is trustworthy: it
+// was loaded from the CRM or the driver changed it by hand. If the lookup fails
+// (no signal) and the driver doesn't touch the box, nothing is written, so an
+// offline stop can never flip a customer to NO by mistake.
+var paperState_ = { key: "", prefilled: false, touched: false };
+document.addEventListener("change", function (ev) {
+  if (ev.target && ev.target.id === "paper-invoice-checkbox") paperState_.touched = true;
+});
+async function prefillPaperInvoice_(stop) {
+  try {
+    if (!stop || !stop.customer_code) return;
+    if (stop.driver_state && stop.driver_state.status) return;
+    const key = stopKey_(stop);
+    paperState_ = { key: key, prefilled: false, touched: false };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "get_paper_invoice", customer_code: stop.customer_code }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok) return;
+    if (!currentStop || stopKey_(currentStop) !== key || paperState_.key !== key || paperState_.touched) return;
+    const box = document.getElementById("paper-invoice-checkbox");
+    if (box) box.checked = !!data.paper_invoice;
+    paperState_.prefilled = true;
+  } catch (err) {
+    console.warn("paper invoice lookup failed", err);
+  }
+}
 
 function clearExtraInvoiceEmail_() {
   const input = document.getElementById("extra-invoice-email-input");
@@ -3432,7 +3471,7 @@ const FB_SNOOZE_DAYS = 7;        // after "Not now", ask again no sooner than th
 const FB_MAX_DISMISSALS = 2;     // after this many "Not now" taps, stay quiet until the next calendar month
 const FB_DELAY_MS = 7000;        // wait this long after a submit before showing (route list must be calm)
 const FB_TEXT_MAX = 500;         // max characters for notes
-const FB_APP_VERSION = "2026-12-15c"; // sent along so answers can be matched to an app version
+const FB_APP_VERSION = "2026-12-15d"; // sent along so answers can be matched to an app version
 const STORAGE_KEY_MONTHLY_FB = "ct_monthly_feedback_v1"; // {lastAnswered, snoozeUntil, dismissCount, dismissMonth, daysUsed:[]}
 
 const FB_SCALE_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
@@ -3966,6 +4005,7 @@ function buildStopPdfPayload_(actionName, hasSignatureOverride) {
     extra_invoice_email: extraInvoiceEmail,
     test_mode: isTestMode_(currentStop.truck),
     paper_invoice: getPaymentFields_().paper_invoice,
+    paper_invoice_set: !!(paperState_.key && paperState_.key === stopKey_(currentStop) && (paperState_.prefilled || paperState_.touched)),
     payment_method: getPaymentFields_().payment_method,
     check_number: getPaymentFields_().check_number,
     submitted_at_iso: new Date().toISOString(),
