@@ -2739,6 +2739,12 @@ function wireSignatureScreen() {
 // sendDeliveryEmail_). "Before"/"Now" are both the actual physical qty/value
 // (ordered vs. ordered-minus-flagged-plus-added) — a driver/customer
 // sanity-check pair, not a billing figure.
+// Dollar figures in the recap use thousands separators: $1,234.50
+function recapMoney_(n) {
+  const v = Number(n) || 0;
+  return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function renderDeliveryRecap_(stop) {
   const totalsEl = document.getElementById("recap-totals");
   const discEl = document.getElementById("recap-discrepancies");
@@ -2798,7 +2804,7 @@ function renderDeliveryRecap_(stop) {
     const row = document.createElement("div");
     row.className = "recap-exact-row";
     row.textContent =
-      afterUnits + " unit" + (afterUnits === 1 ? "" : "s") + " · $" + afterDollars.toFixed(2) +
+      afterUnits + " unit" + (afterUnits === 1 ? "" : "s") + " · " + recapMoney_(afterDollars) +
       " being dropped off today — delivered exactly as ordered.";
     totalsEl.appendChild(row);
   } else {
@@ -2809,30 +2815,40 @@ function renderDeliveryRecap_(stop) {
     const beforeRow = document.createElement("div");
     beforeRow.className = "recap-before-row";
     beforeRow.textContent =
-      "Before: " + beforeUnits + " unit" + (beforeUnits === 1 ? "" : "s") + " · $" + beforeDollars.toFixed(2);
+      "Before: " + beforeUnits + " unit" + (beforeUnits === 1 ? "" : "s") + " · " + recapMoney_(beforeDollars);
     totalsEl.appendChild(beforeRow);
 
     const nowRow = document.createElement("div");
     nowRow.className = "recap-now-row";
     nowRow.textContent =
-      "Now: " + afterUnits + " unit" + (afterUnits === 1 ? "" : "s") + " · $" + afterDollars.toFixed(2) +
+      "Now: " + afterUnits + " unit" + (afterUnits === 1 ? "" : "s") + " · " + recapMoney_(afterDollars) +
       " being dropped off today";
     totalsEl.appendChild(nowRow);
 
     const changeRow = document.createElement("div");
     changeRow.className = "recap-change-row" + changeClass;
-    changeRow.textContent = "Total change: " + changeSign + "$" + Math.abs(changeDollars).toFixed(2);
+    changeRow.textContent = "Total change: " + changeSign + recapMoney_(Math.abs(changeDollars));
     totalsEl.appendChild(changeRow);
   }
 
-  // Delivery Total (the delivery fee from the GrowFlo pack), shown as its own
-  // row under the item figures; Before / Now / Total change stay item-only.
-  // No fee on file shows $0.00.
+  // Delivery Total (the delivery fee from the GrowFlo pack) and, under it, the
+  // amount the customer owes: the invoiced total (items + delivery fee + tax and
+  // other charges, as on the GrowFlo invoice) plus what changed today (added
+  // items, minus removed ones). It is the same figure that is printed as Total
+  // on the delivery note PDF, so a customer paying by check writes the right
+  // amount (2026-12-16: customers wrote checks for the item total without the
+  // delivery fee). If the invoiced total is missing, falls back to items + fee.
   const recapFee = Number(getStopDeliveryFee_(stop)) || 0;
+  const invoicedTotal = getStopTotal_(stop);
+  const recapDue = (invoicedTotal != null ? Number(invoicedTotal) : beforeDollars + recapFee) + (afterDollars - beforeDollars);
   const deliveryRow = document.createElement("div");
   deliveryRow.className = "recap-delivery-row";
-  deliveryRow.textContent = "Delivery Total: $" + recapFee.toFixed(2);
+  deliveryRow.textContent = "Delivery Total: " + recapMoney_(recapFee);
   totalsEl.appendChild(deliveryRow);
+  const dueRow = document.createElement("div");
+  dueRow.className = "recap-due-row";
+  dueRow.textContent = "Total due (incl. delivery): " + recapMoney_(recapDue);
+  totalsEl.appendChild(dueRow);
 
   if (unpricedNote) {
     const note = document.createElement("div");
@@ -3471,7 +3487,7 @@ const FB_SNOOZE_DAYS = 7;        // after "Not now", ask again no sooner than th
 const FB_MAX_DISMISSALS = 2;     // after this many "Not now" taps, stay quiet until the next calendar month
 const FB_DELAY_MS = 7000;        // wait this long after a submit before showing (route list must be calm)
 const FB_TEXT_MAX = 500;         // max characters for notes
-const FB_APP_VERSION = "2026-12-15d"; // sent along so answers can be matched to an app version
+const FB_APP_VERSION = "2026-12-16a"; // sent along so answers can be matched to an app version
 const STORAGE_KEY_MONTHLY_FB = "ct_monthly_feedback_v1"; // {lastAnswered, snoozeUntil, dismissCount, dismissMonth, daysUsed:[]}
 
 const FB_SCALE_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
@@ -4745,6 +4761,7 @@ const ES_RULES = [
   [/^Now: (\d+) units? · \$([\d,.]+) being dropped off today$/, (m) => "Ahora: " + esPlural_(m[1], "unidad", "unidades") + " · $" + m[2] + " se entregan hoy"],
   [/^Total change: (.+)$/, (m) => "Cambio total: " + m[1]],
   [/^Delivery Total: (.+)$/, (m) => "Total de entrega: " + m[1]],
+  [/^Total due \(incl\. delivery\): (.+)$/, (m) => "Total a pagar (con entrega): " + m[1]],
   [/^([+-]\d+ .+?) — (Rejected(?: - .+?)?|Missing|Shipping Damage|Added)( \(.*\))?$/, (m) => {
     let reason = m[2];
     const rr = /^Rejected - (.+)$/.exec(reason);
