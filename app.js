@@ -1699,6 +1699,32 @@ function getStopDeliveryFee_(stop) {
   return null;
 }
 
+// Card charge (the unlabeled ~3% "Other charges" on Webshop Pay invoices) as a
+// fraction of everything else on the invoice: other / (total - other).
+// 2026-12-18 (order #115870: items 2,483.42 + delivery 225.00 = 2,708.42, card
+// charge 81.25 = 3.00%, total 2,789.67): when the driver removes or adds items
+// the card charge has to move with them, or the grand total is wrong. 0 when
+// the stop has no card charge, so ordinary stops are unchanged.
+function getCardChargeRate_(stop) {
+  const other = Number(stop && stop.other_charges_total) || 0;
+  const total = Number(getStopTotal_(stop));
+  if (!(other > 0.005) || !(total > other)) return 0;
+  return other / (total - other);
+}
+
+// Customer discount as a fraction of the gross item total (ERP: "Total before
+// discount"). The ERP applies it to the items, so removing or adding items
+// also moves the discount: 2026-12-18, order #115870 (discount 113.46 on
+// 2,276.50 = 4.98%). Gross = order value + discount - tax - other charges
+// (same formula the delivery PDF uses for its Sub Total). 0 when no discount.
+function getDiscountRate_(stop) {
+  const disc = Number(stop && stop.discount_total) || 0;
+  const sub = Number(getStopSubtotal_(stop));
+  const gross = sub + disc - (Number(stop.tax_total) || 0) - (Number(stop.other_charges_total) || 0);
+  if (!(disc > 0.005) || !(gross > 0)) return 0;
+  return disc / gross;
+}
+
 // Sums qty * unit_price across the driver's added-items state (an object
 // keyed by locally-assigned id — see its declaration comment). Per G's
 // explicit "Affects the total" — unlike an exception (which only ever
@@ -2840,7 +2866,12 @@ function renderDeliveryRecap_(stop) {
   // delivery fee). If the invoiced total is missing, falls back to items + fee.
   const recapFee = Number(getStopDeliveryFee_(stop)) || 0;
   const invoicedTotal = getStopTotal_(stop);
-  const recapDue = (invoicedTotal != null ? Number(invoicedTotal) : beforeDollars + recapFee) + (afterDollars - beforeDollars);
+  const recapDelta = afterDollars - beforeDollars;
+  // As in the ERP: the discount applies to the changed items too, and the card
+  // charge is a percentage of the discounted items + delivery.
+  const recapNet = recapDelta * (1 - getDiscountRate_(stop));
+  const recapDue = (invoicedTotal != null ? Number(invoicedTotal) : beforeDollars + recapFee) +
+    recapNet + Math.round(recapNet * getCardChargeRate_(stop) * 100) / 100;
   const deliveryRow = document.createElement("div");
   deliveryRow.className = "recap-delivery-row";
   deliveryRow.textContent = "Delivery Total: " + recapMoney_(recapFee);
@@ -3487,7 +3518,7 @@ const FB_SNOOZE_DAYS = 7;        // after "Not now", ask again no sooner than th
 const FB_MAX_DISMISSALS = 2;     // after this many "Not now" taps, stay quiet until the next calendar month
 const FB_DELAY_MS = 7000;        // wait this long after a submit before showing (route list must be calm)
 const FB_TEXT_MAX = 500;         // max characters for notes
-const FB_APP_VERSION = "2026-12-16a"; // sent along so answers can be matched to an app version
+const FB_APP_VERSION = "2026-12-18a"; // sent along so answers can be matched to an app version
 const STORAGE_KEY_MONTHLY_FB = "ct_monthly_feedback_v1"; // {lastAnswered, snoozeUntil, dismissCount, dismissMonth, daysUsed:[]}
 
 const FB_SCALE_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
@@ -3961,8 +3992,17 @@ function buildStopPdfPayload_(actionName, hasSignatureOverride) {
   const addedTotal = addedItemsSubtotal_(addedItems);
   const baseSubtotal = getStopSubtotal_(currentStop);
   const baseTotal = getStopTotal_(currentStop);
-  const payloadSubtotal = hasAddedItems ? (baseSubtotal || 0) + addedTotal : baseSubtotal;
-  const payloadTotal = hasAddedItems ? (baseTotal || 0) + addedTotal : baseTotal;
+  // Added items carry the stop's discount and card charge (see
+  // getDiscountRate_ / getCardChargeRate_); removed items are handled in
+  // Code.gs (applyExceptionCredit_), which gets discount_rate and
+  // card_charge_rate below. Printed lines stay consistent: Sub Total grows by
+  // the added items, Discount by their share, Card Charge by its share.
+  const cardRate = getCardChargeRate_(currentStop);
+  const discRate = getDiscountRate_(currentStop);
+  const addedDisc = hasAddedItems ? Math.round(addedTotal * discRate * 100) / 100 : 0;
+  const addedCard = hasAddedItems ? Math.round((addedTotal - addedDisc) * cardRate * 100) / 100 : 0;
+  const payloadSubtotal = hasAddedItems ? (baseSubtotal || 0) + addedTotal - addedDisc + addedCard : baseSubtotal;
+  const payloadTotal = hasAddedItems ? (baseTotal || 0) + addedTotal - addedDisc + addedCard : baseTotal;
 
   // Everything below racks_unloaded is extra context so the backend can
   // build a proof-of-delivery PDF without a second lookup — the backend
@@ -4006,10 +4046,12 @@ function buildStopPdfPayload_(actionName, hasSignatureOverride) {
     delivery_fee: getStopDeliveryFee_(currentStop),
     // From the GrowFlo pack (static per stop) — lets the delivery PDF print
     // Sub Total / Tax / Discount like the invoice so the lines reconcile.
-    discount_total: currentStop.discount_total || 0,
+    discount_total: (Number(currentStop.discount_total) || 0) + addedDisc,
+    discount_rate: discRate,
     retail_fee_total: currentStop.retail_fee_total || 0,
     tax_total: currentStop.tax_total || 0,
-    other_charges_total: currentStop.other_charges_total || 0,
+    other_charges_total: (Number(currentStop.other_charges_total) || 0) + addedCard,
+    card_charge_rate: cardRate,
     total: payloadTotal,
     exceptions: exceptions,
     added_items: addedItemsPayload,

@@ -583,13 +583,14 @@ button.secondary {
    much the $ moved, per G's "this was units and $ before - these changes
    have been made - this is the new total units and total $ - this is how
    much total $ changed". */
-.recap-before-row { font-size: 15px; color: #555; }
-.recap-now-row { font-size: 17px; font-weight: 700; margin-top: 2px; }
-.recap-change-row { font-size: 15px; font-weight: 700; margin-top: 4px; }
-.recap-change-down { color: #b3261e; }
-.recap-change-up { color: #1155cc; }
-.recap-delivery-row { font-size: 15px; font-weight: 700; margin-top: 4px; }
-.recap-due-row { font-size: 20px; font-weight: 800; margin-top: 8px; padding-top: 8px; border-top: 2px solid #2f5233; color: #2f5233; }
+.recap-before-row { font-size: 15px; color: #666; padding: 6px 0; border-bottom: 1px solid #eee; }
+.recap-now-row { font-size: 17px; font-weight: 700; padding: 8px 0; border-bottom: 1px solid #eee; }
+.recap-change-row { display: inline-block; font-size: 15px; font-weight: 800; margin: 8px 0 4px; padding: 4px 12px; border-radius: 999px; background: #f2f2f2; }
+.recap-change-down { color: #b3261e; background: #fdecea; }
+.recap-change-up { color: #1155cc; background: #e8f0fe; }
+.recap-delivery-row { font-size: 16px; font-weight: 700; color: #444; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid #ddd; }
+/* The amount the customer writes on the check: biggest thing on the card. */
+.recap-due-row { font-size: 26px; line-height: 1.2; font-weight: 800; margin-top: 10px; padding: 14px 12px; border-radius: 12px; text-align: center; background: #e8f5e9; border: 2px solid #2f5233; color: #1b4d24; }
 .recap-unpriced-note { font-size: 12px; color: #888; margin-top: 6px; }
 .recap-changes-title { font-size: 13px; text-transform: uppercase; color: #666; font-weight: 700; margin: 10px 0 2px; }
 .recap-disc-row { padding: 6px 0; border-top: 1px solid #eee; color: #b3261e; font-size: 14px; }
